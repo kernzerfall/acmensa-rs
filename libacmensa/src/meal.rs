@@ -23,6 +23,12 @@ pub enum MealType {
     BurgerWoche,
     /// Pizza of the day (special offer).
     PizzaTag,
+    /// Pizza of the week (special offer).
+    PizzaWoche,
+    /// Special menu.
+    Sondermenue,
+    /// Baked potato.
+    Ofenkartoffel,
     /// Standard vegetarian meal.
     Vegetarisch,
     /// Catch-all for categories that could not be parsed.
@@ -113,7 +119,7 @@ lazy_static! {
             MealType::Tellergericht,
             DeEnStr {
                 de: "Tellergericht",
-                en: "Stew"
+                en: "Table dish"
             }
         ),
         (
@@ -121,6 +127,36 @@ lazy_static! {
             DeEnStr {
                 de: "Pizza des Tages",
                 en: "Pizza of the Day"
+            }
+        ),
+        (
+            MealType::PizzaWoche,
+            DeEnStr {
+                de: "Pizza der Woche",
+                en: "Pizza of the week"
+            }
+        ),
+        (
+            MealType::Sondermenue,
+            DeEnStr {
+                de: "Sondermenü",
+                en: "Special menu"
+            }
+        ),
+        (
+            MealType::Ofenkartoffel,
+            DeEnStr {
+                de: "Ofenkartoffel",
+                en: "Baked potato"
+            }
+        ),
+        (
+            // This needs to be above Vegetarisch to avoid "Wok vegetarisch"
+            // matching it.
+            MealType::Wok,
+            DeEnStr {
+                de: "Wok",
+                en: "Wok"
             }
         ),
         (
@@ -143,13 +179,6 @@ lazy_static! {
                 de: "Klassiker",
                 en: "Classics"
             }
-        ),
-        (
-            MealType::Wok,
-            DeEnStr {
-                de: "Wok",
-                en: "Wok"
-            }
         )
     ];
 
@@ -159,28 +188,28 @@ lazy_static! {
             SideType::Main,
             DeEnStr {
                 de: "Sättigungsbeilage",
-                en: "Main side-dish"
+                en: "Main side dish"
             }
         ),
         (
             SideType::Main,
             DeEnStr {
                 de: "Hauptbeilage",
-                en: "Main side-dish"
+                en: "Main side dish"
             }
         ),
         (
             SideType::Secondary,
             DeEnStr {
                 de: "Gemüsebeilage",
-                en: "Secondary"
+                en: "Extra side dish"
             }
         ),
         (
             SideType::Secondary,
             DeEnStr {
                 de: "Nebenbeilage",
-                en: "Secondary"
+                en: "Extra side dish"
             }
         )
     ];

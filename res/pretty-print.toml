@@ -23,6 +23,39 @@ emoji = "💀"
 colour = "150"
 
 [[meal_map]]
+type = "PizzaWoche"
+
+[meal_map.format.main]
+emoji = "🍕"
+colour = "120"
+
+[meal_map.format.alt_veg]
+emoji = "🍕"
+colour = "150"
+
+[[meal_map]]
+type = "Sondermenue"
+
+[meal_map.format.main]
+emoji = "⭐"
+colour = "216"
+
+[meal_map.format.alt_veg]
+emoji = "⭐"
+colour = "150"
+
+[[meal_map]]
+type = "Ofenkartoffel"
+
+[meal_map.format.main]
+emoji = "🥔"
+colour = "216"
+
+[meal_map.format.alt_veg]
+emoji = "🥔"
+colour = "150"
+
+[[meal_map]]
 type = "Klassiker"
 
 [meal_map.format.main]

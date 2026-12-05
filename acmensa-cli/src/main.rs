@@ -5,7 +5,7 @@ use clap::Parser;
 use std::path::PathBuf;
 
 #[cfg(feature = "json-schema")]
-use libacmensa::scrape::WeekData;
+use libacmensa::scrape::DayData;
 
 use crate::args::{MenuDate, Verb};
 
@@ -19,6 +19,9 @@ const DEF_LOG_LEVEL: &str = "warn";
 const ENV_LOG_LEVEL: &str = "RUST_LOG";
 
 const STDOUT_DATE_FMT: &str = "%d.%m.%Y";
+
+/// Date format of the `msp_day` query parameter
+const QUERY_DATE_FMT: &str = "%Y-%m-%d";
 
 #[cfg(feature = "json")]
 const JSON_NAME_DATE_FMT: &str = "%Y%m%d.json";
@@ -50,7 +53,7 @@ async fn handle_menu(
         last_avail_date,
     } = *datectx;
 
-    let (next_week, idx) = if let Some(date) = opts.date {
+    let date = if let Some(date) = opts.date {
         if [Weekday::Sat, Weekday::Sun].contains(&date.weekday()) {
             log::error!("requested date falls in a weekend");
             panic!();
@@ -66,41 +69,34 @@ async fn handle_menu(
             panic!();
         }
 
-        let diff = (date - first_avail_date).num_days();
-        let next_week = diff > 6;
-        let idx = diff % 7;
-
-        (next_week, idx)
+        date
     } else if opts.day == MenuDate::Today {
         if [Weekday::Sat, Weekday::Sun].contains(&now.weekday()) {
             log::error!("requested date falls in a weekend");
             panic!();
         }
 
-        let diff = (now - first_avail_date).num_days();
-        let next_week = diff > 6;
-        let idx = diff % 7;
-
-        (next_week, idx)
+        now
     } else {
-        let next_week = day_n > 5;
-        let idx = if next_week { 0 } else { day_n };
-
-        let next_day = first_avail_date
-            + if next_week {
-                Duration::days(7)
-            } else {
-                Duration::days(day_n.into())
-            };
+        // Friday or weekend -> next Monday
+        let next_day = if day_n >= 5 {
+            first_avail_date + Duration::days(7)
+        } else {
+            now + Duration::days(1)
+        };
         log::info!("Next day is {}", next_day.format(STDOUT_DATE_FMT));
 
-        (next_week, idx as i64)
+        next_day
     };
 
-    let get = libacmensa::scrape::get(&args.mensa.url_name(), next_week, opts.english).await?;
-    let html = get.text().await?;
-    let result = libacmensa::scrape::scrape_page(&html).await?.sorted();
-    let result_day = result.get_day(idx as usize);
+    let result_day = libacmensa::scrape::get_day(
+        &args.mensa.url_name(),
+        &date.format(QUERY_DATE_FMT).to_string(),
+        args.english || opts.english,
+    )
+    .await?
+    .sorted();
+    let result_day = &result_day;
 
     #[cfg(feature = "json")]
     if opts.json {
@@ -124,27 +120,19 @@ async fn handle_export(
     let first_avail_date = datectx.first_avail_date;
     let outdir = opts.output.clone().unwrap_or(PathBuf::from("./"));
 
-    let get_this = libacmensa::scrape::get(&args.mensa.url_name(), false, args.english).await?;
-    let html_this = get_this.text().await?;
-    let result_this = libacmensa::scrape::scrape_page(&html_this).await?.sorted();
-
-    let get_next = libacmensa::scrape::get(&args.mensa.url_name(), true, args.english).await?;
-    let html_next = get_next.text().await?;
-    let result_next = libacmensa::scrape::scrape_page(&html_next).await?.sorted();
-
-    for i in 0..5 {
-        let date1 = first_avail_date + Duration::days(i);
-        let date2 = first_avail_date + Duration::days(i + 7);
-        std::fs::write(
-            outdir.join(format!("{}", date1.format(JSON_NAME_DATE_FMT))),
-            serde_json::to_string_pretty(&result_this.get_day(i as usize))
-                .unwrap_or("{}".to_string()),
-        )?;
+    for i in (0..5).chain(7..12) {
+        let date = first_avail_date + Duration::days(i);
+        let day = libacmensa::scrape::get_day(
+            &args.mensa.url_name(),
+            &date.format(QUERY_DATE_FMT).to_string(),
+            args.english,
+        )
+        .await?
+        .sorted();
 
         std::fs::write(
-            outdir.join(format!("{}", date2.format(JSON_NAME_DATE_FMT))),
-            serde_json::to_string_pretty(&result_next.get_day(i as usize))
-                .unwrap_or("{}".to_string()),
+            outdir.join(format!("{}", date.format(JSON_NAME_DATE_FMT))),
+            serde_json::to_string_pretty(&day).unwrap_or("{}".to_string()),
         )?;
     }
 
@@ -153,7 +141,7 @@ async fn handle_export(
 
 #[cfg(feature = "json-schema")]
 async fn handle_schema() -> anyhow::Result<()> {
-    println!("{}", WeekData::day_schema()?);
+    println!("{}", DayData::schema()?);
     Ok(())
 }
 

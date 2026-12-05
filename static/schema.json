@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DayData",
-  "description": "DayData is like DayView but owns its data. It holds\ndata for dishes for a single day.",
+  "description": "DayData holds data for dishes for a single day.",
   "type": "object",
   "properties": {
     "main_dishes": {
@@ -104,6 +104,21 @@
           "description": "Pizza of the day (special offer).",
           "type": "string",
           "const": "PizzaTag"
+        },
+        {
+          "description": "Pizza of the week (special offer).",
+          "type": "string",
+          "const": "PizzaWoche"
+        },
+        {
+          "description": "Special menu.",
+          "type": "string",
+          "const": "Sondermenue"
+        },
+        {
+          "description": "Baked potato.",
+          "type": "string",
+          "const": "Ofenkartoffel"
         },
         {
           "description": "Standard vegetarian meal.",

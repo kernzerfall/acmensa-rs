@@ -1,8 +1,22 @@
 [endpoint]
 host = "https://www.studierendenwerk-aachen.de"
-timeplan = "de/gastronomie/mensen-und-cafeterien.html"
+timeplan = "essen/uebersicht-und-standorte-der-mensen/"
 
+# Menu page. Mensa and day are selected via the query parameters
+# `msp_mensa=<id>` and `msp_day=<YYYY-MM-DD>`.
 [endpoint.menu]
-prefix = "files/content/Downloads/Gastronomie/Speiseplaene"
-suffix_template.de = "speiseplan_mensa_{{name}}_{{week}}_woche.html"
-suffix_template.en = "menu_mensa_{{name}}_{{week}}_week.html"
+path.de = "essen/"
+path.en = "en/food/"
+
+# Mensa IDs (value of `msp_mensa`). The German and English pages use
+# different IDs for the same mensa.
+[mensen]
+academica = { de = 3366, en = 7085 }
+ahornstrasse = { de = 3363, en = 7088 }
+bistro_templergraben = { de = 6138, en = 7084 }
+bayernallee = { de = 3365, en = 7086 }
+eupener_strasse = { de = 3362, en = 7089 }
+kmac = { de = 3359, en = 7091 }
+suedpark = { de = 3360, en = 7090 }
+vita = { de = 3361, en = 6924 }
+juelich = { de = 3364, en = 7087 }

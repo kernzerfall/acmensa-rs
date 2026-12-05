@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use lazy_static::lazy_static;
 use libacmensa::{
     meal::{MealInfo, MealType, SideInfo},
-    scrape::DayView,
+    scrape::DayData,
 };
 use serde::{Deserialize, Serialize};
 
@@ -135,8 +135,8 @@ fn print_side(side: &SideInfo, opts: &MenuOpts) {
 }
 
 /// Prints all main/side meals in a day
-pub async fn pretty_print_all(day: DayView<'_>, opts: &MenuOpts) {
-    for main in day.main_dishes {
+pub async fn pretty_print_all(day: &DayData, opts: &MenuOpts) {
+    for main in &day.main_dishes {
         // Skip vegal meals if requested
         if opts.skip_vegan && main.vegan {
             continue;
@@ -158,7 +158,7 @@ pub async fn pretty_print_all(day: DayView<'_>, opts: &MenuOpts) {
     }
 
     println!();
-    for side in day.side_dishes {
+    for side in &day.side_dishes {
         print_side(side, opts);
     }
 }

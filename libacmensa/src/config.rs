@@ -1,16 +1,19 @@
+use std::collections::HashMap;
+
 use lazy_static::lazy_static;
 use serde::Deserialize;
 
 use crate::DeEnStr;
 
 const CONFIG_TOML: &str = include_str!("../../res/mensen.toml");
-pub const OPEN_DAYS: usize = 5;
 
 /// Master config for library
 #[derive(Deserialize, Clone, Debug)]
 pub struct Config {
     /// Holds endpoint configurations
     pub endpoint: Endpoint,
+    /// Mensa name -> site-internal mensa ID (differs per language)
+    pub mensen: HashMap<String, DeEnStr<u32>>,
 }
 
 /// Endpoint configuration
@@ -23,54 +26,42 @@ pub struct Endpoint {
     #[allow(dead_code)] // timeplan is to be implemented
     pub timeplan: String,
 
-    /// Templates for endpoints to mensa-specific menus
-    pub menu: PathTemplate,
+    /// Menu page endpoint
+    pub menu: MenuEndpoint,
 }
 
 #[derive(Deserialize, Clone, Debug)]
-pub struct PathTemplate {
-    /// Common prefix
-    pub prefix: String,
-    /// Mensa-specific suffix template. Differenent suffix for each language.
-    pub suffix_template: DeEnStr<String>,
+pub struct MenuEndpoint {
+    /// Path of the menu page. Different path for each language.
+    pub path: DeEnStr<String>,
 }
 
 lazy_static! {
     pub static ref CONFIG: Config = toml::from_str(CONFIG_TOML).unwrap();
-    pub static ref THIS_WEEK: DeEnStr<String> = DeEnStr {
-        de: "diese".into(),
-        en: "this".into()
-    };
-    pub static ref NEXT_WEEK: DeEnStr<String> = DeEnStr {
-        de: "naechste".into(),
-        en: "next".into()
-    };
 }
 
-impl PathTemplate {
-    pub fn fill_suffix_v(template: &str, name: &str, week: &str) -> String {
-        template.replace("{{name}}", name).replace("{{week}}", week)
-    }
-
-    pub fn fill_suffix(&self, mensa: &str, next_week: bool, english: bool) -> String {
-        let week_t = if next_week { &*NEXT_WEEK } else { &*THIS_WEEK };
-        let (template, week) = if english {
-            (&self.suffix_template.en, &week_t.en)
+impl Config {
+    /// Builds the full URL of the menu page for `mensa` on `date` (`YYYY-MM-DD`).
+    pub fn menu_url(&self, mensa: &str, date: &str, english: bool) -> anyhow::Result<String> {
+        let ids = self
+            .mensen
+            .get(mensa)
+            .ok_or_else(|| anyhow::anyhow!("unknown mensa '{mensa}'"))?;
+        let (path, id) = if english {
+            (&self.endpoint.menu.path.en, ids.en)
         } else {
-            (&self.suffix_template.de, &week_t.de)
+            (&self.endpoint.menu.path.de, ids.de)
         };
-        Self::fill_suffix_v(template, mensa, week)
-    }
 
-    pub fn build_path(&self, mensa: &str, next_week: bool, english: bool) -> String {
-        self.prefix.clone() + "/" + &self.fill_suffix(mensa, next_week, english)
+        Ok(format!(
+            "{}/{path}?msp_mensa={id}&msp_day={date}",
+            self.endpoint.host
+        ))
     }
 }
 
 #[cfg(test)]
 pub mod tests {
-    use std::str::FromStr;
-
     use super::*;
 
     #[test]
@@ -79,43 +70,15 @@ pub mod tests {
     }
 
     #[test]
-    pub fn gen_mensa_url_path() {
-        let mensa = "academica";
-
-        // DE, this week
+    pub fn gen_menu_url() {
         assert_eq!(
-            CONFIG.endpoint.menu.build_path(&mensa, false, false),
-            String::from_str("files/content/Downloads/Gastronomie/Speiseplaene/speiseplan_mensa_")
-                .unwrap()
-                + mensa
-                + "_diese_woche.html"
+            CONFIG.menu_url("academica", "2026-12-07", false).unwrap(),
+            "https://www.studierendenwerk-aachen.de/essen/?msp_mensa=3366&msp_day=2026-12-07"
         );
-
-        // DE, next week
         assert_eq!(
-            CONFIG.endpoint.menu.build_path(&mensa, true, false),
-            String::from_str("files/content/Downloads/Gastronomie/Speiseplaene/speiseplan_mensa_")
-                .unwrap()
-                + mensa
-                + "_naechste_woche.html"
+            CONFIG.menu_url("academica", "2026-12-07", true).unwrap(),
+            "https://www.studierendenwerk-aachen.de/en/food/?msp_mensa=7085&msp_day=2026-12-07"
         );
-
-        // EN, this week
-        assert_eq!(
-            CONFIG.endpoint.menu.build_path(&mensa, false, true),
-            String::from_str("files/content/Downloads/Gastronomie/Speiseplaene/menu_mensa_")
-                .unwrap()
-                + mensa
-                + "_this_week.html"
-        );
-
-        // EN, next week
-        assert_eq!(
-            CONFIG.endpoint.menu.build_path(&mensa, true, true),
-            String::from_str("files/content/Downloads/Gastronomie/Speiseplaene/menu_mensa_")
-                .unwrap()
-                + mensa
-                + "_next_week.html"
-        );
+        assert!(CONFIG.menu_url("nope", "2026-12-07", false).is_err());
     }
 }
