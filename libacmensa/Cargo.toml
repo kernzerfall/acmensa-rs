@@ -10,10 +10,11 @@ default = []#["scrape"]
 scrape = ["dep:regex", "dep:scraper", "dep:tokio", "dep:toml", "dep:reqwest"]
 json-schema = ["dep:schemars", "dep:serde_json"]
 
-[target.'cfg(target_os = "android")'.dependencies]
+# rustls on android and musl (static builds; no system OpenSSL to link against)
+[target.'cfg(any(target_os = "android", target_env = "musl"))'.dependencies]
 reqwest = { version = "0.12", features = ["rustls-tls"], default-features = false, optional = true }
 
-[target.'cfg(not(target_os = "android"))'.dependencies]
+[target.'cfg(not(any(target_os = "android", target_env = "musl")))'.dependencies]
 reqwest = { version = "0.12", features = ["default-tls"], default-features = false, optional = true }
 
 [dependencies]
