@@ -19,10 +19,6 @@ VERSION=$(cargo metadata --no-deps --format-version 1 |
   sed -n 's/.*"name":"acmensa-cli","version":"\([^"]*\)".*/\1/p')
 DIST=dist
 
-# Override `-Ctarget-cpu=native` from .cargo/config.toml so the binaries
-# run on any x86_64 machine, not just this one.
-export RUSTFLAGS=""
-
 mkdir -p "$DIST"
 
 for target in "${TARGETS[@]}"; do
